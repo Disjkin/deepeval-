@@ -176,3 +176,11 @@ secrets
 # Cursor IDE local config (rules, etc.)
 .cursor/
 
+# machine_eval_16d: real trace datasets & eval results (contain real user data,
+# not published to the public repo -- only dataset.example.jsonl is tracked)
+machine_eval_16d/dataset.traces_*.jsonl
+machine_eval_16d/dataset.batch_*.jsonl
+machine_eval_16d/dataset.from_traces.jsonl
+machine_eval_16d/dataset.test100_v2.jsonl
+machine_eval_16d/results/
+

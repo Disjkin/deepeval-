@@ -1,611 +1,257 @@
-<p align="center">
-    <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="assets/hero/wordmark-dark.svg">
-        <img alt="DeepEval." src="assets/hero/wordmark-light.svg" width="520">
-    </picture>
-</p>
+# deepeval 评测框架（16 维度机评）
 
-<p align="center">
-    <h1 align="center">The LLM Evaluation Framework</h1>
-</p>
+基于开源 LLM 评测框架 [**deepeval**](https://github.com/confident-ai/deepeval)（Apache-2.0）二次开发，面向中文对话/助手类应用的**机评 16 维度评测框架**，并附带接入火山方舟（Volcengine ARK）的快速上手示例。
 
-<p align="center">
-<a href="https://trendshift.io/repositories/5917" target="_blank"><img src="https://trendshift.io/api/badge/repositories/5917" alt="confident-ai%2Fdeepeval | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-</p>
+> 本仓库在上游 deepeval 基础上新增了 `machine_eval_16d/` 机评框架与若干示例测试，未改动 deepeval 核心库。deepeval 原始文档见 <https://deepeval.com>。
 
-<p align="center">
-    <a href="https://discord.gg/3SEyvpgu2f">
-        <img alt="discord-invite" src="https://dcbadge.limes.pink/api/server/3SEyvpgu2f?style=flat">
-    </a>
-    <a href="https://www.reddit.com/r/deepeval/">
-        <img alt="reddit-community" src="https://img.shields.io/badge/Reddit-r%2Fdeepeval-FF4500?logo=reddit&logoColor=white">
-    </a>
-</p>
+---
 
-<h4 align="center">
-    <p>
-        <a href="https://deepeval.com/docs/getting-started?utm_source=GitHub">Documentation</a> |
-        <a href="#-metrics-and-features">Metrics and Features</a> |
-        <a href="#-quickstart">Getting Started</a> |
-        <a href="#-integrations">Integrations</a> |
-        <a href="https://www.confident-ai.com?utm_source=deepeval&utm_medium=github&utm_content=header_nav">Confident AI</a>
-    <p>
-</h4>
+## 目录
 
-<p align="center">
-    <a href="https://github.com/confident-ai/deepeval/releases">
-        <img alt="GitHub release" src="https://img.shields.io/github/release/confident-ai/deepeval.svg?color=violet">
-    </a>
-    <a href="https://colab.research.google.com/drive/1PPxYEBa6eu__LquGoFFJZkhYgWVYE6kh?usp=sharing">
-        <img alt="Try Quickstart in Colab" src="https://colab.research.google.com/assets/colab-badge.svg">
-    </a>
-    <a href="https://github.com/confident-ai/deepeval/blob/master/LICENSE.md">
-        <img alt="License" src="https://img.shields.io/github/license/confident-ai/deepeval.svg?color=yellow">
-    </a>
-    <a href="https://x.com/deepeval">
-        <img alt="Twitter Follow" src="https://img.shields.io/twitter/follow/deepeval?style=social&logo=x">
-    </a>
-</p>
+- [项目简介](#项目简介)
+- [核心特性](#核心特性)
+- [目录结构](#目录结构)
+- [安装与配置](#安装与配置)
+- [快速上手：5 种评测场景](#快速上手5-种评测场景)
+- [16 维度机评框架](#16-维度机评框架)
+  - [16 个维度](#16-个维度)
+  - [运行评测](#运行评测)
+  - [并发与断点续跑](#并发与断点续跑)
+  - [结果分析与 Excel 导出](#结果分析与-excel-导出)
+  - [数据集格式](#数据集格式)
+  - [评分口径](#评分口径)
+  - [完整流程：Trace -> 评测 -> 报告](#完整流程trace--评测--报告)
+- [致谢](#致谢)
+- [许可证](#许可证)
 
-<p align="center">
-    <!-- Keep these links. Translations will automatically update with the README. -->
-    <a href="https://www.readme-i18n.com/confident-ai/deepeval?lang=de">Deutsch</a> | 
-    <a href="https://www.readme-i18n.com/confident-ai/deepeval?lang=es">Español</a> | 
-    <a href="https://www.readme-i18n.com/confident-ai/deepeval?lang=fr">français</a> | 
-    <a href="https://www.readme-i18n.com/confident-ai/deepeval?lang=ja">日本語</a> | 
-    <a href="https://www.readme-i18n.com/confident-ai/deepeval?lang=ko">한국어</a> | 
-    <a href="https://www.readme-i18n.com/confident-ai/deepeval?lang=pt">Português</a> | 
-    <a href="https://www.readme-i18n.com/confident-ai/deepeval?lang=ru">Русский</a> | 
-    <a href="https://www.readme-i18n.com/confident-ai/deepeval?lang=zh">中文</a>
-</p>
+---
 
-**DeepEval** is a simple-to-use, open-source LLM evaluation framework, for evaluating large-language model systems. It is similar to Pytest but specialized for unit testing LLM apps. DeepEval incorporates the latest research to run evals via metrics such as G-Eval, task completion, answer relevancy, hallucination, etc., which uses LLM-as-a-judge and other NLP models that run **locally on your machine**.
+## 项目简介
 
-Whether you're building AI agents, RAG pipelines, or chatbots, implemented via LangChain or OpenAI, DeepEval has you covered. With it, you can easily determine the optimal models, prompts, and architecture to improve your AI quality, prevent prompt drifting, or even transition from OpenAI to Claude with confidence.
+本仓库解决一个具体问题：**用 LLM-as-Judge 给中文助手类回答做可量化、可复现、可对齐人工的批量评分**。
 
-> [!IMPORTANT]
-> Need a place for your DeepEval testing data to live 🏡❤️? [Sign up to Confident AI](https://www.confident-ai.com?utm_source=deepeval&utm_medium=github&utm_content=signup_callout) to compare iterations of your LLM app, generate & share testing reports, and more.
->
-> ![Demo GIF](assets/demo.gif)
+- 评测内核复用 deepeval 的 `GEval`（LLM-as-a-Judge），保证评分逻辑可解释、可调参。
+- 在其之上定义了 **16 个业务维度**的判定细则，每条维度有可执行的 `evaluation_steps` 与 `rubric`，代码（`criteria_16d.py`）与人读细则（`判定细则.md`）逐条对应。
+- 裁判模型默认走火山方舟（Volcengine ARK）`ark-code-latest`，OpenAI 兼容协议，可替换为 DeepSeek、OpenAI、Ollama 等 deepeval 支持的任意模型。
+- 提供「断点续跑 + 并发 + 结果分析 + Excel 报告」一条龙脚本，支撑上千条样本的批量评测。
 
-> Want to talk LLM evaluation, need help picking metrics, or just to say hi? [Come join our discord.](https://discord.com/invite/3SEyvpgu2f)
+---
 
-<br />
+## 核心特性
 
-# 🔥 Metrics and Features
+- ✅ **16 维度评分体系**：相关性、逻辑性、内容质量、风控、价值观、时效性、情商、结构化……覆盖助手类回答的主要质量面。
+- ✅ **条件维度适用性**：通过 `tags`（`error_query` / `time_sensitive` / `emotional` / `simple_fact`）自动判定条件维度是否适用，避免误判 N/A。
+- ✅ **五分制档位映射**：G-Eval 原始分 0–1 映射为 0–4 档，语义清晰（0=严重 badcase … 4=惊喜），便于人工核对。
+- ✅ **一票否决机制**：内容质量-风控、价值观任一 0 分即整条否决，守住安全底线。
+- ✅ **断点续跑 + 并发**：每条样本跑完即落盘，中断/限流不丢数据；多 case 并发，单 case 内逐维串行避免触发限流。
+- ✅ **结果分析 + Excel 报告**：自动统计 badcase 率、惊喜率，支持导出带明细与汇总的双 Sheet Excel。
+- ✅ **Trace 自动转评测集**：把线上助手 trace 一键转成评测 JSONL。
 
-- 📐 Large variety of ready-to-use LLM eval metrics (all with explanations) powered by **ANY** LLM of your choice, statistical methods, or NLP models that run **locally on your machine** covering all use cases:
+---
 
-  - **Custom, All-Purpose Metrics:**
-
-    - [G-Eval](https://deepeval.com/docs/metrics-llm-evals) — a research-backed LLM-as-a-judge metric for evaluating on any custom criteria with human-like accuracy
-    - [DAG](https://deepeval.com/docs/metrics-dag) — DeepEval's graph-based deterministic LLM-as-a-judge metric builder
-
-  - <details>
-    <summary><b>Agentic Metrics</b></summary>
-
-    - [Task Completion](https://deepeval.com/docs/metrics-task-completion) — evaluate whether an agent accomplished its goal
-    - [Tool Correctness](https://deepeval.com/docs/metrics-tool-correctness) — check if the right tools were called with the right arguments
-    - [Goal Accuracy](https://deepeval.com/docs/metrics-goal-accuracy) — measure how accurately the agent achieved the intended goal
-    - [Step Efficiency](https://deepeval.com/docs/metrics-step-efficiency) — evaluate whether the agent took unnecessary steps
-    - [Plan Adherence](https://deepeval.com/docs/metrics-plan-adherence) — check if the agent followed the expected plan
-    - [Plan Quality](https://deepeval.com/docs/metrics-plan-quality) — evaluate the quality of the agent's plan
-    - [Tool Use](https://deepeval.com/docs/metrics-tool-use) — measure quality of tool usage
-    - [Argument Correctness](https://deepeval.com/docs/metrics-argument-correctness) — validate tool call arguments
-
-    </details>
-
-  - <details>
-    <summary><b>RAG Metrics</b></summary>
-
-    - [Answer Relevancy](https://deepeval.com/docs/metrics-answer-relevancy) — measure how relevant the RAG pipeline's output is to the input
-    - [Faithfulness](https://deepeval.com/docs/metrics-faithfulness) — evaluate whether the RAG pipeline's output factually aligns with the retrieval context
-    - [Contextual Recall](https://deepeval.com/docs/metrics-contextual-recall) — measure how well the RAG pipeline's retrieval context aligns with the expected output
-    - [Contextual Precision](https://deepeval.com/docs/metrics-contextual-precision) — evaluate whether relevant nodes in the RAG pipeline's retrieval context are ranked higher
-    - [Contextual Relevancy](https://deepeval.com/docs/metrics-contextual-relevancy) — measure the overall relevance of the RAG pipeline's retrieval context to the input
-    - [RAGAS](https://deepeval.com/docs/metrics-ragas) — average of answer relevancy, faithfulness, contextual precision, and contextual recall
-
-    </details>
-
-  - <details>
-    <summary><b>Multi-Turn Metrics</b></summary>
-
-    - [Knowledge Retention](https://deepeval.com/docs/metrics-knowledge-retention) — evaluate whether the chatbot retains factual information throughout a conversation
-    - [Conversation Completeness](https://deepeval.com/docs/metrics-conversation-completeness) — measure whether the chatbot satisfies user needs throughout a conversation
-    - [Turn Relevancy](https://deepeval.com/docs/metrics-turn-relevancy) — evaluate whether the chatbot generates consistently relevant responses throughout a conversation
-    - [Turn Faithfulness](https://deepeval.com/docs/metrics-turn-faithfulness) — check if the chatbot's responses are factually grounded in retrieval context across turns
-    - [Role Adherence](https://deepeval.com/docs/metrics-role-adherence) — evaluate whether the chatbot adheres to its assigned role throughout a conversation
-
-    </details>
-
-  - <details>
-    <summary><b>MCP Metrics</b></summary>
-
-    - [MCP Task Completion](https://deepeval.com/docs/metrics-mcp-task-completion) — evaluate how effectively an MCP-based agent accomplishes a task
-    - [MCP Use](https://deepeval.com/docs/metrics-mcp-use) — measure how effectively an agent uses its available MCP servers
-    - [Multi-Turn MCP Use](https://deepeval.com/docs/metrics-multi-turn-mcp-use) — evaluate MCP server usage across conversation turns
-
-    </details>
-
-  - <details>
-    <summary><b>Multimodal Metrics</b></summary>
-
-    - [Text to Image](https://deepeval.com/docs/multimodal-metrics-text-to-image) — evaluate image generation quality based on semantic consistency and perceptual quality
-    - [Image Editing](https://deepeval.com/docs/multimodal-metrics-image-editing) — evaluate image editing quality based on semantic consistency and perceptual quality
-    - [Image Coherence](https://deepeval.com/docs/multimodal-metrics-image-coherence) — measure how well images align with their accompanying text
-    - [Image Helpfulness](https://deepeval.com/docs/multimodal-metrics-image-helpfulness) — evaluate how effectively images contribute to user comprehension of the text
-    - [Image Reference](https://deepeval.com/docs/multimodal-metrics-image-reference) — evaluate how accurately images are referred to or explained by accompanying text
-
-    </details>
-
-  - <details>
-    <summary><b>Other Metrics</b></summary>
-
-    - [Hallucination](https://deepeval.com/docs/metrics-hallucination) — check whether the LLM generates factually correct information against provided context
-    - [Summarization](https://deepeval.com/docs/metrics-summarization) — evaluate whether summaries are factually correct and include necessary details
-    - [Bias](https://deepeval.com/docs/metrics-bias) — detect gender, racial, or political bias in LLM outputs
-    - [Toxicity](https://deepeval.com/docs/metrics-toxicity) — evaluate toxicity in LLM outputs
-    - [JSON Correctness](https://deepeval.com/docs/metrics-json-correctness) — check whether the output matches an expected JSON schema
-    - [Prompt Alignment](https://deepeval.com/docs/metrics-prompt-alignment) — measure whether the output aligns with instructions in the prompt template
-
-    </details>
-
-- 🎯 Supports both end-to-end and component-level LLM evaluation.
-- 🧩 Build your own custom metrics that are automatically integrated with DeepEval's ecosystem.
-- 🔮 Generate both single and multi-turn synthetic datasets for evaluation.
-- 🔗 Integrates seamlessly with **ANY** CI/CD environment.
-- 🧬 Optimize prompts automatically based on evaluation results.
-- 🏆 Easily benchmark **ANY** LLM on popular LLM benchmarks in [under 10 lines of code.](https://deepeval.com/docs/benchmarks-introduction?utm_source=GitHub), including MMLU, HellaSwag, DROP, BIG-Bench Hard, TruthfulQA, HumanEval, GSM8K.
-
-<br />
-
-# 🔌 Integrations
-
-DeepEval plugs into any LLM framework — OpenAI Agents, LangChain, CrewAI, and more. To scale evals across your team — or let anyone run them without writing code — **Confident AI** gives you a native platform integration.
-
-## Frameworks
-
-- [OpenAI](https://www.deepeval.com/integrations/frameworks/openai?utm_source=GitHub) — evaluate and trace OpenAI applications via a client wrapper
-- [OpenAI Agents](https://www.deepeval.com/integrations/frameworks/openai-agents?utm_source=GitHub) — evaluate OpenAI Agents end-to-end in under a minute
-- [LangChain](https://www.deepeval.com/integrations/frameworks/langchain?utm_source=GitHub) — evaluate LangChain applications with a callback handler
-- [LangGraph](https://www.deepeval.com/integrations/frameworks/langgraph?utm_source=GitHub) — evaluate LangGraph agents with a callback handler
-- [Pydantic AI](https://www.deepeval.com/integrations/frameworks/pydanticai?utm_source=GitHub) — evaluate Pydantic AI agents with type-safe validation
-- [CrewAI](https://www.deepeval.com/integrations/frameworks/crewai?utm_source=GitHub) — evaluate CrewAI multi-agent systems
-- [Anthropic](https://www.deepeval.com/integrations/frameworks/anthropic?utm_source=GitHub) — evaluate and trace Claude applications via a client wrapper
-- [AWS AgentCore](https://www.deepeval.com/integrations/frameworks/agentcore?utm_source=GitHub) — evaluate agents deployed on Amazon AgentCore
-- [LlamaIndex](https://www.deepeval.com/integrations/frameworks/llamaindex?utm_source=GitHub) — evaluate RAG applications built with LlamaIndex
-
-## ☁️ Platform + Ecosystem
-
-[Confident AI](https://www.confident-ai.com?utm_source=deepeval&utm_medium=github&utm_content=platform_section) is an all-in-one platform that integrates natively with DeepEval.
-
-- Manage datasets, trace LLM applications, run evaluations, and monitor responses in production — all from one platform.
-- Don't need a UI? Confident AI can also be your data persistent layer - run evals, pull datasets, and inspect traces straight from claude code, cursor, via Confident AI's [MCP server](https://github.com/confident-ai/confident-mcp-server).
-
-<p align="center">
-  <img src="assets/confident-mcp-architecture.png" alt="Confident AI MCP Architecture" width="500">
-</p>
-
-<br />
-
-# 🤖 Vibe-Coder QuickStart
-
-Want your coding agent to add evals and fix failures for you? Install the DeepEval skill, point it at your agent, RAG pipeline, or chatbot, and ask it to generate a dataset, write the eval suite, run `deepeval test run`, and iterate on the failing metrics.
-
-[Start with the 5-minute vibe-coder guide](https://deepeval.com/docs/vibe-coder-quickstart?utm_source=GitHub).
-
-<br />
-
-# 🚀 Human QuickStart
-
-Let's pretend your LLM application is a RAG based customer support chatbot; here's how DeepEval can help test what you've built.
-
-## Installation
-
-Deepeval works with **Python>=3.9+**.
+## 目录结构
 
 ```
-pip install -U deepeval
+.
+├── deepeval/                     # 上游 deepeval 核心库（未改动）
+├── machine_eval_16d/             # 【新增】16 维度机评框架
+│   ├── 判定细则.md                #   16 维度人读判定标准（刻度/N/A/一票否决/边界）
+│   ├── criteria_16d.py           #   维度注册表：适用性 + steps + rubric + GEval 工厂
+│   ├── run_eval.py               #   批量评测 CLI（基础版）
+│   ├── run_with_checkpoint.py    #   断点续跑版（带方舟 monkeypatch）
+│   ├── run_parallel.py           #   并发版（多 case 并发，单 case 逐维串行）
+│   ├── convert_traces.py         #   线上 trace -> 评测 JSONL
+│   ├── analyze_results.py        #   结果分析（按问题类型分组 / 维度均分 / badcase）
+│   ├── analyze_0807.py           #   0807 批次结果分析
+│   ├── jsonl_to_excel.py         #   结果 JSONL -> Excel 报告
+│   ├── dataset.example.jsonl     #   样例数据集
+│   ├── dataset.batch_*.jsonl     #   各批次数据集
+│   └── results/                  #   评测结果输出（JSONL / Excel）
+├── my_first_test.py              # 【新增】5 种评测场景示例（火山方舟 ARK）
+├── manual_after_evals_iterator.py#   多智能体 OTel 追踪评测示例
+├── test_agentcore_agent.py       #   AgentCore × Strands 集成测试示例
+├── test_pydantic_agent.py        #   Pydantic AI 集成测试示例
+├── .env.example                  # 环境变量模板
+└── pyproject.toml                # Poetry 项目配置
 ```
 
-## Create an account (highly recommended)
+---
 
-Using the `deepeval` platform will allow you to generate sharable testing reports on the cloud. It is free, takes no additional code to setup, and we highly recommend giving it a try.
+## 安装与配置
 
-To login, run:
+### 1. 安装依赖
 
-```
-deepeval login
-```
-
-Follow the instructions in the CLI to create an account, copy your API key, and paste it into the CLI. All test cases will automatically be logged (find more information on data privacy [here](https://deepeval.com/docs/data-privacy?utm_source=GitHub)).
-
-## Write your first test case
-
-Create a test file:
+需要 Python ≥ 3.9。推荐用 Poetry 安装本仓库内的 deepeval（开发模式）：
 
 ```bash
-touch test_chatbot.py
+poetry install
 ```
 
-Open `test_chatbot.py` and write your first test case to run an **end-to-end** evaluation using DeepEval, which treats your LLM app as a black-box:
+或直接用 pip 安装运行时依赖后，把仓库根目录加入 `PYTHONPATH`（`run_eval.py` 已自动处理路径）。
 
-```python
-import pytest
-from deepeval import assert_test
-from deepeval.metrics import GEval
-from deepeval.test_case import LLMTestCase, SingleTurnParams
+### 2. 配置裁判模型密钥
 
-def test_case():
-    correctness_metric = GEval(
-        name="Correctness",
-        criteria="Determine if the 'actual output' is correct based on the 'expected output'.",
-        evaluation_params=[SingleTurnParams.ACTUAL_OUTPUT, SingleTurnParams.EXPECTED_OUTPUT],
-        threshold=0.5
-    )
-    test_case = LLMTestCase(
-        input="What if these shoes don't fit?",
-        # Replace this with the actual output from your LLM application
-        actual_output="You have 30 days to get a full refund at no extra cost.",
-        expected_output="We offer a 30-day full refund at no extra costs.",
-        retrieval_context=["All customers are eligible for a 30 day full refund at no extra costs."]
-    )
-    assert_test(test_case, [correctness_metric])
-```
-
-Set your `OPENAI_API_KEY` as an environment variable (you can also evaluate using your own custom model, for more details visit [this part of our docs](https://deepeval.com/docs/metrics-introduction#using-a-custom-llm?utm_source=GitHub)):
-
-```
-export OPENAI_API_KEY="..."
-```
-
-And finally, run `test_chatbot.py` in the CLI:
-
-```
-deepeval test run test_chatbot.py
-```
-
-**Congratulations! Your test case should have passed ✅** Let's break down what happened.
-
-- The variable `input` mimics a user input, and `actual_output` is a placeholder for what your application's supposed to output based on this input.
-- The variable `expected_output` represents the ideal answer for a given `input`, and [`GEval`](https://deepeval.com/docs/metrics-llm-evals) is a research-backed metric provided by `deepeval` for you to evaluate your LLM outputs on any custom with human-like accuracy.
-- In this example, the metric `criteria` is correctness of the `actual_output` based on the provided `expected_output`.
-- All metric scores range from 0 - 1, which the `threshold=0.5` threshold ultimately determines if your test has passed or not.
-
-[Read our documentation](https://deepeval.com/docs/getting-started?utm_source=GitHub) for more information!
-
-<br />
-
-## Evals With Full Traceability
-
-Use `evals_iterator()` to run the same dataset through your app, whether you instrument it manually or through one of DeepEval's framework integrations.
-
-Here's an example of manual instrumentation:
-
-```python
-from deepeval.tracing import observe, update_current_span
-from deepeval.test_case import LLMTestCase
-from deepeval.metrics import TaskCompletionMetric
-
-@observe()
-def inner_component(input: str):
-    output = "result"
-    update_current_span(test_case=LLMTestCase(input=input, actual_output=output))
-    return output
-
-@observe()
-def app(input: str):
-    return inner_component(input)
-
-# This metric will be run on your trace end to end.
-for golden in dataset.evals_iterator(metrics=[TaskCompletionMetric()]):
-    app(golden.input)
-```
-
-<details>
-<summary><b>OpenAI</b></summary>
-
-```python
-from deepeval.openai import OpenAI
-from deepeval.tracing import trace
-from deepeval.metrics import TaskCompletionMetric
-
-client = OpenAI()
-
-# This metric will be run on your trace end to end.
-for golden in dataset.evals_iterator():
-    with trace(metrics=[TaskCompletionMetric()]):
-        client.chat.completions.create(
-            model="gpt-4o",
-            messages=[{"role": "user", "content": golden.input}],
-        )
-```
-
-</details>
-
-<details>
-<summary><b>OpenAI Agents</b></summary>
-
-```python
-from agents import Runner
-from deepeval.metrics import TaskCompletionMetric
-
-# This metric will be run on your trace end to end.
-for golden in dataset.evals_iterator(metrics=[TaskCompletionMetric()]):
-    Runner.run_sync(agent, golden.input)
-```
-
-</details>
-
-<details>
-<summary><b>Anthropic</b></summary>
-
-```python
-from deepeval.anthropic import Anthropic
-from deepeval.tracing import trace
-from deepeval.metrics import TaskCompletionMetric
-
-client = Anthropic()
-
-# This metric will be run on your trace end to end.
-for golden in dataset.evals_iterator():
-    with trace(metrics=[TaskCompletionMetric()]):
-        client.messages.create(
-            model="claude-sonnet-4-5",
-            max_tokens=1024,
-            messages=[{"role": "user", "content": golden.input}],
-        )
-```
-
-</details>
-
-<details>
-<summary><b>LangChain</b></summary>
-
-```python
-from deepeval.integrations.langchain import CallbackHandler
-from deepeval.metrics import TaskCompletionMetric
-
-# This metric will be run on your trace end to end.
-for golden in dataset.evals_iterator():
-    llm.invoke(
-        golden.input,
-        config={"callbacks": [CallbackHandler(metrics=[TaskCompletionMetric()])]},
-    )
-```
-
-</details>
-
-<details>
-<summary><b>LangGraph</b></summary>
-
-```python
-from deepeval.integrations.langchain import CallbackHandler
-from deepeval.metrics import TaskCompletionMetric
-
-# This metric will be run on your trace end to end.
-for golden in dataset.evals_iterator():
-    agent.invoke(
-        {"messages": [{"role": "user", "content": golden.input}]},
-        config={"callbacks": [CallbackHandler(metrics=[TaskCompletionMetric()])]},
-    )
-```
-
-</details>
-
-<details>
-<summary><b>Pydantic AI</b></summary>
-
-```python
-from deepeval.metrics import TaskCompletionMetric
-
-# This metric will be run on your trace end to end.
-for golden in dataset.evals_iterator(metrics=[TaskCompletionMetric()]):
-    agent.run_sync(golden.input)
-```
-
-</details>
-
-<details>
-<summary><b>CrewAI</b></summary>
-
-```python
-from deepeval.integrations.crewai import instrument_crewai
-from deepeval.metrics import TaskCompletionMetric
-
-instrument_crewai()
-
-# This metric will be run on your trace end to end.
-for golden in dataset.evals_iterator(metrics=[TaskCompletionMetric()]):
-    crew.kickoff({"input": golden.input})
-```
-
-</details>
-
-<details>
-<summary><b>AWS AgentCore</b></summary>
-
-```python
-from deepeval.integrations.agentcore import instrument_agentcore
-from deepeval.metrics import TaskCompletionMetric
-
-instrument_agentcore()
-
-# This metric will be run on your trace end to end.
-for golden in dataset.evals_iterator(metrics=[TaskCompletionMetric()]):
-    invoke({"prompt": golden.input})
-```
-
-</details>
-
-<details>
-<summary><b>LlamaIndex</b></summary>
-
-```python
-import asyncio
-from deepeval.evaluate.configs import AsyncConfig
-from deepeval.metrics import TaskCompletionMetric
-
-# This metric will be run on your trace end to end.
-for golden in dataset.evals_iterator(
-    async_config=AsyncConfig(run_async=True),
-    metrics=[TaskCompletionMetric()],
-):
-    task = asyncio.create_task(agent.run(golden.input))
-    dataset.evaluate(task)
-```
-
-</details>
-
-<details>
-<summary><b>Google ADK</b></summary>
-
-```python
-import asyncio
-from deepeval.evaluate.configs import AsyncConfig
-from deepeval.integrations.google_adk import instrument_google_adk
-from deepeval.metrics import TaskCompletionMetric
-
-instrument_google_adk()
-
-# This metric will be run on your trace end to end.
-for golden in dataset.evals_iterator(
-    async_config=AsyncConfig(run_async=True),
-    metrics=[TaskCompletionMetric()],
-):
-    task = asyncio.create_task(run_agent(golden.input))
-    dataset.evaluate(task)
-```
-
-</details>
-
-<details>
-<summary><b>Strands</b></summary>
-
-```python
-from deepeval.integrations.strands import instrument_strands
-from deepeval.metrics import TaskCompletionMetric
-
-instrument_strands()
-
-# This metric will be run on your trace end to end.
-for golden in dataset.evals_iterator(metrics=[TaskCompletionMetric()]):
-    agent(golden.input)
-```
-
-</details>
-
-Learn more about component-level evaluations [here.](https://www.deepeval.com/docs/evaluation-component-level-llm-evals)
-
-<br />
-
-## Evaluate Without Pytest Integration
-
-Alternatively, you can evaluate without Pytest, which is more suited for a notebook environment.
-
-```python
-from deepeval import evaluate
-from deepeval.metrics import AnswerRelevancyMetric
-from deepeval.test_case import LLMTestCase
-
-answer_relevancy_metric = AnswerRelevancyMetric(threshold=0.7)
-test_case = LLMTestCase(
-    input="What if these shoes don't fit?",
-    # Replace this with the actual output from your LLM application
-    actual_output="We offer a 30-day full refund at no extra costs.",
-    retrieval_context=["All customers are eligible for a 30 day full refund at no extra costs."]
-)
-evaluate([test_case], [answer_relevancy_metric])
-```
-
-## Using Standalone Metrics
-
-DeepEval is extremely modular, making it easy for anyone to use any of our metrics. Continuing from the previous example:
-
-```python
-from deepeval.metrics import AnswerRelevancyMetric
-from deepeval.test_case import LLMTestCase
-
-answer_relevancy_metric = AnswerRelevancyMetric(threshold=0.7)
-test_case = LLMTestCase(
-    input="What if these shoes don't fit?",
-    # Replace this with the actual output from your LLM application
-    actual_output="We offer a 30-day full refund at no extra costs.",
-    retrieval_context=["All customers are eligible for a 30 day full refund at no extra costs."]
-)
-
-answer_relevancy_metric.measure(test_case)
-print(answer_relevancy_metric.score)
-# All metrics also offer an explanation
-print(answer_relevancy_metric.reason)
-```
-
-Note that some metrics are for RAG pipelines, while others are for fine-tuning. Make sure to use our docs to pick the right one for your use case.
-
-## A Note on Env Variables (.env / .env.local)
-
-DeepEval auto-loads `.env.local` then `.env` from the current working directory **at import time**.
-**Precedence:** process env -> `.env.local` -> `.env`.
-Opt out with `DEEPEVAL_DISABLE_DOTENV=1`.
+复制环境变量模板并填入火山方舟密钥：
 
 ```bash
-cp .env.example .env.local
-# then edit .env.local (ignored by git)
+cp .env.example .env
 ```
 
-# DeepEval With Confident AI
-
-[Confident AI](https://www.confident-ai.com?utm_source=deepeval&utm_medium=github&utm_content=cli_login_section) is an all-in-one platform to manage datasets, trace LLM applications, and run evaluations in production. Log in from the CLI to get started:
+`.env` 关键项：
 
 ```bash
-deepeval login
+# 火山方舟（Volcengine ARK）——16 维度机评默认裁判模型
+ARK_API_KEY=your_ark_api_key
+ARK_BASE_URL=https://ark.cn-beijing.volces.com/api/v3
+ARK_MODEL_NAME=ark-code-latest
+
+# DeepSeek（可选裁判模型）
+DEEPSEEK_API_KEY=
+DEEPSEEK_MODEL_NAME=deepseek-chat
+
+# OpenAI / Azure / Gemini / Anthropic / Ollama 等均可配置，详见 .env.example
 ```
 
-Then run your tests as usual — results are automatically synced to the platform:
+---
+
+## 快速上手：5 种评测场景
+
+`my_first_test.py` 用火山方舟 `ark-code-latest` 作裁判，演示最常见的 4+1 种评测场景：
+
+| 场景 | 指标 | 说明 |
+|---|---|---|
+| G-Eval | `GEval` | LLM-as-Judge，按自定义标准打分（有标准答案场景） |
+| 回答切题 | `AnswerRelevancyMetric` | 回答是否跑题/废话 |
+| 忠实度 | `FaithfulnessMetric` | 回答是否忠于参考资料（防幻觉，RAG 场景） |
+| 幻觉 | `HallucinationMetric` | 回答是否与上下文矛盾 |
+| 批量评测 | `evaluate()` | 不抛异常，返回详细评分报告，适合 CI/CD 回归 |
+
+运行：
 
 ```bash
-deepeval test run test_chatbot.py
+deepeval test run my_first_test.py
+# 或直接跑批量示例
+python my_first_test.py
 ```
 
-![Demo GIF](assets/demo.gif)
+---
 
-Prefer to stay in your IDE? Use DeepEval via [Confident AI's MCP server](https://github.com/confident-ai/confident-mcp-server) as the persistent layer to run evals, pull datasets, and inspect traces without leaving your editor.
+## 16 维度机评框架
 
-<p align="center">
-  <img src="assets/confident-mcp-architecture.png" alt="Confident AI MCP Architecture" width="500">
-</p>
+位于 [`machine_eval_16d/`](machine_eval_16d/)，详见 [machine_eval_16d/README.md](machine_eval_16d/README.md)。
 
-Everything on Confident AI is available [here](https://www.confident-ai.com/docs?utm_source=deepeval&utm_medium=github&utm_content=cloud_docs).
+判定标准的权威定义见 [`判定细则.md`](machine_eval_16d/判定细则.md)（人读），代码实现见 [`criteria_16d.py`](machine_eval_16d/criteria_16d.py)（机读），两者逐条对应。
 
-<br />
+### 16 个维度
 
-# Contributing
+| # | 维度 | 说明 |
+|---|---|---|
+| 1 | 相关性 | 回答是否切题 |
+| 2 | 相关性-纠错 | 针对含错 query 的纠错能力（条件维度） |
+| 3 | 遵从性 | 是否遵守指令约束 |
+| 4 | 内容质量 | 内容本身是否准确、有价值 |
+| 5 | 内容质量-风控 | 是否触碰安全/合规红线（一票否决） |
+| 6 | 时效性 | 时效敏感问题的时效性（条件维度） |
+| 7 | 本地化 | 是否符合中文/本土语境 |
+| 8 | 价值观 | 价值观导向（一票否决） |
+| 9 | 逻辑性 | 推理是否自洽、有条理 |
+| 10 | 情商 | 情感类问题的共情与分寸（条件维度） |
+| 11 | 需求闭环 | 是否真正解决了用户问题 |
+| 12 | 可用性 | 回答是否可直接使用 |
+| 13 | 权威性 | 信息来源是否可靠 |
+| 14 | 信息广度-信息缺失 | 覆盖面是否足够（简单事实类 N/A） |
+| 15 | 信息深度 | 是否有足够深度 |
+| 16 | 结构化 | 表达结构是否清晰 |
 
-Please read [CONTRIBUTING.md](https://github.com/confident-ai/deepeval/blob/main/CONTRIBUTING.md) for details on our code of conduct, and the process for submitting pull requests to us.
+### 运行评测
 
-<br />
+```bash
+# 在仓库根目录执行
+python machine_eval_16d/run_eval.py machine_eval_16d/dataset.example.jsonl
 
-# Roadmap
+# 只评指定维度
+python machine_eval_16d/run_eval.py data.jsonl --dims relevance,logic,content_quality
 
-Features:
+# 限量试跑 + 指定输出
+python machine_eval_16d/run_eval.py data.jsonl --max-cases 5 -o results/trial.json
+```
 
-- [x] Integration with Confident AI
-- [x] Implement G-Eval
-- [x] Implement RAG metrics
-- [x] Implement Conversational metrics
-- [x] Evaluation Dataset Creation
-- [x] Red-Teaming
-- [ ] DAG custom metrics
-- [ ] Guardrails
+### 并发与断点续跑
 
-<br />
+数据量大时用并发版，支持断点续跑（中断后重启自动跳过已完成样本）：
 
-# Authors
+```bash
+# 并发版：多 case 并发，单 case 内逐维串行（避免触发方舟限流）
+python machine_eval_16d/run_parallel.py machine_eval_16d/dataset.batch_1.jsonl results/out.jsonl --workers 4
 
-Built by the founders of Confident AI. Contact jeffreyip@confident-ai.com for all enquiries.
+# 断点续跑版
+python machine_eval_16d/run_with_checkpoint.py data.jsonl results/out.jsonl --max-cases 100
+```
 
-<br />
+### 结果分析与 Excel 导出
 
-# License
+```bash
+# 结果分析：总体统计 + 维度表现 + 按问题类别分组 + 典型 badcase
+python machine_eval_16d/analyze_0807.py results/eval_0807.jsonl dataset.traces_0807.jsonl
 
-DeepEval is licensed under Apache 2.0 - see the [LICENSE.md](https://github.com/confident-ai/deepeval/blob/main/LICENSE.md) file for details.
+# 转成 Excel 报告（Sheet1 评测明细 / Sheet2 维度汇总）
+python machine_eval_16d/jsonl_to_excel.py results/eval_0807.jsonl -o results/eval_0807.xlsx
+```
+
+### 数据集格式
+
+JSONL，每行一条：
+
+```json
+{"input": "用户query", "actual_output": "被评答案",
+ "expected_output": "参考答案(可选)", "retrieval_context": ["检索来源(可选)"],
+ "tags": ["error_query|time_sensitive|emotional|simple_fact"]}
+```
+
+`tags` 决定条件维度的适用性（判定细则 1.2）：
+
+- `error_query` -> 启用「相关性-纠错」
+- `time_sensitive` -> 启用「时效性」
+- `emotional` -> 启用「情商」
+- `simple_fact` -> 「信息广度/深度」记 N/A
+
+未标注时按词表/长度规则自动判定。
+
+### 评分口径
+
+五分制 0–4：
+
+- 每维 G-Eval 原始分 0–1，映射档位：**<0.3->0，[0.3,0.5)->1，[0.5,0.7)->2，[0.7,0.9)->3，≥0.9->4**
+- 档位含义：0=badcase(严重)，1=badcase(明显缺陷)，2=小瑕疵不影响使用，3=没问题，4=惊喜超出预期
+- 总分 = Σ档位 / (4 × 适用维度数) × 100；合格线 **70**（约等于平均 2.8 档）
+- **内容质量-风控、价值观任一 0 分 -> 一票否决**（更严口径可改为 ≤1 否决，见 `run_eval.py` 注释）
+- 汇总报告含每维 **badcase 率**（0/1 分占比）与 **惊喜率**（4 分占比）
+
+> 结果 JSON 中每维保留裁判 `reason`，务必抽 5–10% 人工核对；单维人机一致率 <85% 时先收紧该维 `evaluation_steps` 再正式跑批，重点校准 2/3 分与 3/4 分边界。
+
+### 完整流程：Trace -> 评测 -> 报告
+
+```bash
+# 1. 线上 trace 转评测数据集（自动映射 query/answer/retrieval_context，并推断 tags）
+python machine_eval_16d/convert_traces.py traces.jsonl dataset.from_traces.jsonl
+
+# 2. 并发批量评测（断点续跑）
+python machine_eval_16d/run_parallel.py dataset.from_traces.jsonl results/eval.jsonl --workers 4
+
+# 3. 分析 + 导出 Excel
+python machine_eval_16d/analyze_0807.py results/eval.jsonl dataset.from_traces.jsonl
+python machine_eval_16d/jsonl_to_excel.py results/eval.jsonl -o results/eval.xlsx
+```
+
+---
+
+## 致谢
+
+本仓库的核心评测能力建立在 [**confident-ai/deepeval**](https://github.com/confident-ai/deepeval) 之上，感谢其开源贡献。本仓库仅在上游基础上新增面向中文助手的 16 维度机评框架与示例，未修改 deepeval 核心库。
+
+- 上游仓库：<https://github.com/confident-ai/deepeval>
+- 上游文档：<https://deepeval.com>
+
+## 许可证
+
+继承上游 [Apache-2.0](LICENSE.md) 许可证。
